@@ -1,6 +1,23 @@
 {% extends "base.html" %}
 {% load wagtailcore_tags wagtailimages_tags wagtailsettings_tags %}
 
+{% block og_type %}article{% endblock %}
+
+{% block extra_seo %}
+  <meta name="keywords" content="{% for tag in page.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% endfor %}" />
+  <meta property="article:published_time" content="{{ page.fecha_publicacion|date:'c' }}" />
+  {% for autor in page.autores.all %}
+    <meta property="article:author" content="{{ autor.nombre }}" />
+  {% endfor %}
+  {% with main_category=page.categories.first %}
+    {% if main_category %}<meta property="article:section" content="{{ main_category.nombre }}" />{% endif %}
+  {% endwith %}
+  {% for tag in page.tags.all %}
+    <meta property="article:tag" content="{{ tag.name }}" />
+  {% endfor %}
+  <script type="application/ld+json">{{ json_ld|safe }}</script>
+{% endblock %}
+
 {% block content %}
 {% get_settings %}
 <article class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 w-full flex flex-col gap-8 grow">
@@ -96,9 +113,9 @@
     {% if page.tags.all %}
       <div class="flex flex-wrap gap-2">
         {% for tag in page.tags.all %}
-          <span class="badge badge-outline badge-neutral text-xs font-medium">
+          <a href="{% url 'tag_archive' tag.slug %}" class="badge badge-outline badge-neutral text-xs font-medium hover:badge-primary">
             #{{ tag.name }}
-          </span>
+          </a>
         {% endfor %}
       </div>
     {% endif %}
@@ -108,6 +125,19 @@
     </div>
 
   </div>
+
+  {% with related=page.get_related_posts %}
+    {% if related %}
+      <section class="w-full flex flex-col gap-8 pt-12 border-t border-base-200">
+        <h2 class="text-2xl font-bold text-base-content tracking-tight">Artículos relacionados</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {% for post in related %}
+            {% include "components/post_card.html" with post=post %}
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+  {% endwith %}
 
 </article>
 {% endblock %}

@@ -244,6 +244,63 @@ class HomeContactBlock(blocks.StructBlock):
         label = "Sección: Formulario de Contacto"
 
 
+class ExternalWebsitePreviewBlock(blocks.StructBlock):
+    titulo = blocks.CharBlock(
+        required=True,
+        max_length=120,
+        label="Título",
+    )
+    descripcion = blocks.TextBlock(
+        required=False,
+        rows=3,
+        max_length=300,
+        label="Descripción",
+    )
+    enlace = blocks.URLBlock(
+        required=True,
+        label="Enlace al sitio externo",
+        help_text="Ejemplo: https://blog.ejemplo.com",
+    )
+    feed_url = blocks.URLBlock(
+        required=False,
+        label="URL del feed RSS/Atom (opcional)",
+        help_text="Si se completa, se mostrarán las 3 entradas más recientes.",
+    )
+
+    def get_context(self, value, parent_context=None):
+        from home.feed_reader import get_feed_entries
+
+        context = super().get_context(value, parent_context=parent_context)
+        feed_url = value.get("feed_url")
+        context["entries"] = get_feed_entries(feed_url, limit=3) if feed_url else []
+        return context
+
+    class Meta:
+        template = "blocks/external_preview_block.html"
+        icon = "link-external"
+        label = "Sección: Enlace a sitio externo"
+
+
+class GalleryBlock(blocks.StructBlock):
+    titular = blocks.CharBlock(
+        required=True,
+        max_length=100,
+        default="Galería",
+        label="Título de la sección",
+    )
+    subtitular = blocks.TextBlock(required=False, rows=2, label="Subtítulo (opcional)")
+    imagenes = blocks.ListBlock(
+        ImageChooserBlock(),
+        label="Imágenes",
+        help_text="Agrega tantas imágenes como necesites.",
+    )
+
+    class Meta:
+        template = "blocks/gallery_block.html"
+        icon = "image"
+        label = "Sección: Galería de imágenes"
+
+
 class BlogFeedBlock(blocks.StructBlock):
     pagina_blog = blocks.PageChooserBlock(
         required=True,

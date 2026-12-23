@@ -1,5 +1,9 @@
 {% extends "base.html" %}
-{% load wagtailcore_tags wagtailimages_tags %}
+{% load wagtailcore_tags wagtailimages_tags wagtailroutablepage_tags %}
+
+{% block extra_seo %}
+  <link rel="alternate" type="application/rss+xml" title="{{ page.title }} — RSS" href="{% routablepageurl page 'feed' %}" />
+{% endblock %}
 
 {% block content %}
 <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 w-full flex flex-col gap-16">

@@ -1,0 +1,99 @@
+{% load wagtailimages_tags %}
+
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 w-full flex flex-col gap-10" data-gallery>
+  <div class="max-w-3xl mx-auto text-center flex flex-col items-center gap-3 px-4">
+    <h2 class="text-3xl md:text-5xl font-black tracking-tight text-base-content leading-tight">{{ value.titular }}</h2>
+    {% if value.subtitular %}
+      <p class="text-base-content/70 text-base md:text-lg leading-relaxed max-w-2xl">{{ value.subtitular }}</p>
+    {% endif %}
+  </div>
+
+  {% if value.imagenes %}
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+      {% for image in value.imagenes %}
+        {% image image fill-600x600 format-webp as thumb %}
+        {% image image max-1600x1600 format-webp as full %}
+        <button
+          type="button"
+          class="group relative aspect-square overflow-hidden rounded-2xl bg-base-200 shadow-sm hover:shadow-lg transition-shadow duration-300 focus-visible:outline-2 focus-visible:outline-primary"
+          data-gallery-open="{{ forloop.counter0 }}"
+          aria-label="Ver imagen {{ forloop.counter }} de {{ value.imagenes|length }}"
+        >
+          <img
+            src="{{ thumb.url }}"
+            alt="{{ image.title }}"
+            width="{{ thumb.width }}"
+            height="{{ thumb.height }}"
+            loading="lazy"
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        </button>
+        <span hidden data-gallery-src="{{ full.url }}" data-gallery-alt="{{ image.title }}"></span>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <dialog class="p-0 m-auto bg-transparent max-w-full max-h-full" data-gallery-dialog aria-label="Galería de imágenes">
+    <div class="relative flex items-center justify-center">
+      <img src="" alt="" class="max-h-screen max-w-full object-contain rounded-xl" data-gallery-image />
+      <button type="button" class="btn btn-circle btn-sm absolute top-2 right-2 btn-neutral" data-gallery-close aria-label="Cerrar">✕</button>
+      <button type="button" class="btn btn-circle btn-sm absolute left-2 top-1/2 -translate-y-1/2 btn-neutral" data-gallery-prev aria-label="Imagen anterior">‹</button>
+      <button type="button" class="btn btn-circle btn-sm absolute right-2 top-1/2 -translate-y-1/2 btn-neutral" data-gallery-next aria-label="Imagen siguiente">›</button>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  (function () {
+    const gallery = document.currentScript.previousElementSibling;
+    if (!gallery || !gallery.matches('[data-gallery]')) return;
+
+    const dialog = gallery.querySelector('[data-gallery-dialog]');
+    const dialogImg = dialog.querySelector('[data-gallery-image]');
+    const sources = Array.from(gallery.querySelectorAll('[data-gallery-src]'));
+    let current = 0;
+
+    function show(index) {
+      current = (index + sources.length) % sources.length;
+      dialogImg.src = sources[current].dataset.gallerySrc;
+      dialogImg.alt = sources[current].dataset.galleryAlt || '';
+    }
+
+    gallery.querySelectorAll('[data-gallery-open]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        show(parseInt(btn.dataset.galleryOpen, 10));
+        dialog.showModal();
+      });
+    });
+
+    dialog.querySelector('[data-gallery-close]').addEventListener('click', function () {
+      dialog.close();
+    });
+    dialog.querySelector('[data-gallery-prev]').addEventListener('click', function () {
+      show(current - 1);
+    });
+    dialog.querySelector('[data-gallery-next]').addEventListener('click', function () {
+      show(current + 1);
+    });
+
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) dialog.close();
+    });
+
+    dialog.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowLeft') show(current - 1);
+      if (event.key === 'ArrowRight') show(current + 1);
+    });
+
+    let touchStartX = null;
+    dialog.addEventListener('touchstart', function (event) {
+      touchStartX = event.touches[0].clientX;
+    }, { passive: true });
+    dialog.addEventListener('touchend', function (event) {
+      if (touchStartX === null) return;
+      const delta = event.changedTouches[0].clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(delta) > 50) show(delta < 0 ? current + 1 : current - 1);
+    });
+  })();
+</script>

@@ -16,6 +16,8 @@ from home.blocks import (
     AboutBlock,
     BlogFeedBlock,
     ClientsBlock,
+    ExternalWebsitePreviewBlock,
+    GalleryBlock,
     HomeBlock,
     HomeContactBlock,
     ServicesBlock,
@@ -272,6 +274,8 @@ class HomePage(Page):
             ("testimonios", TestimoniesBlock()),
             ("blog_feed", BlogFeedBlock()),
             ("contacto", HomeContactBlock()),
+            ("external_preview", ExternalWebsitePreviewBlock()),
+            ("galeria", GalleryBlock()),
         ],
         blank=True,
         use_json_field=True,
@@ -280,3 +284,29 @@ class HomePage(Page):
     content_panels = Page.content_panels + [
         FieldPanel("cuerpo"),
     ]
+
+    def get_context(self, request, *args, **kwargs):
+        from nescom.seo import json_ld
+
+        context = super().get_context(request, *args, **kwargs)
+        site = ConfiguracionSitio.for_request(request)
+        social = SocialMediaSettings.for_request(request)
+        same_as = [
+            url
+            for url in (
+                social.x,
+                social.facebook,
+                social.instagram,
+                social.youtube,
+                social.linkedin,
+            )
+            if url
+        ]
+        organization = {
+            "@type": "Organization",
+            "name": site.nombre_sitio,
+            "url": self.get_full_url(request),
+            "sameAs": same_as,
+        }
+        context["json_ld"] = json_ld(organization)
+        return context
