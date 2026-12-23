@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}#{{ tag.name }} — {{ settings.home.ConfiguracionSitio.nombre_sitio|default:"Blog" }}{% endblock %}
+
+{% block content %}
+<main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 w-full flex flex-col gap-16">
+
+  <header class="flex flex-col gap-4 text-left border-b border-base-200 pb-16">
+    <p class="text-sm font-semibold text-primary uppercase tracking-wider">Etiqueta</p>
+    <h1 class="text-4xl sm:text-5xl font-black text-base-content tracking-tight">#{{ tag.name }}</h1>
+  </header>
+
+  <section class="flex flex-col gap-8">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      {% for post in posts %}
+        {% include "components/post_card.html" with post=post %}
+      {% empty %}
+        <p class="text-base-content/60 col-span-3 py-8 text-center">No hay artículos con esta etiqueta todavía.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+</main>
+{% endblock %}

@@ -3,6 +3,7 @@ from typing import ClassVar
 from django import forms
 from django.conf import settings
 from django.db import models
+from django.db.models import Count
 from django.utils import timezone
 from django.utils.text import slugify
 from modelcluster.contrib.taggit import ClusterTaggableManager
@@ -259,3 +260,70 @@ class BlogPostPage(Page):
         if not self.fecha_publicacion:
             self.fecha_publicacion = timezone.now()
         super().save(*args, **kwargs)
+
+    def get_context(self, request, *args, **kwargs):
+        from nescom.seo import json_ld
+
+        context = super().get_context(request, *args, **kwargs)
+        context["json_ld"] = json_ld(*self.get_structured_data(request))
+        return context
+
+    def get_structured_data(self, request):
+        from home.models import ConfiguracionSitio
+
+        site_name = ConfiguracionSitio.for_request(request).nombre_sitio
+        url = self.get_full_url(request)
+        article = {
+            "@type": "Article",
+            "headline": self.title,
+            "datePublished": self.fecha_publicacion.isoformat(),
+            "dateModified": (
+                self.last_published_at or self.fecha_publicacion
+            ).isoformat(),
+            "author": [
+                {"@type": "Person", "name": autor.nombre}
+                for autor in self.autores.all()
+            ],
+            "publisher": {"@type": "Organization", "name": site_name},
+            "mainEntityOfPage": url,
+            "keywords": [tag.name for tag in self.tags.all()],
+            "inLanguage": "es",
+        }
+        if self.portada:
+            article["image"] = request.build_absolute_uri(self.portada.file.url)
+
+        crumbs = [
+            {
+                "@type": "ListItem",
+                "position": position,
+                "name": ancestor.title,
+                "item": ancestor.get_full_url(request),
+            }
+            for position, ancestor in enumerate(
+                self.get_ancestors().live().filter(depth__gt=1), start=1
+            )
+        ]
+        crumbs.append(
+            {
+                "@type": "ListItem",
+                "position": len(crumbs) + 1,
+                "name": self.title,
+                "item": url,
+            }
+        )
+        breadcrumbs = {"@type": "BreadcrumbList", "itemListElement": crumbs}
+        return article, breadcrumbs
+
+    def get_related_posts(self, limit=3):
+        tag_ids = list(self.tags.values_list("id", flat=True))
+        if not tag_ids:
+            return BlogPostPage.objects.none()
+        return (
+            BlogPostPage.objects.live()
+            .public()
+            .exclude(pk=self.pk)
+            .filter(tags__in=tag_ids)
+            .annotate(shared_tags=Count("tags"))
+            .order_by("-shared_tags", "-fecha_publicacion")
+            .distinct()[:limit]
+        )

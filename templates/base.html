@@ -34,7 +34,14 @@
       {% endblock %}
     </title>
     
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}" />
+    <meta property="og:locale" content="es_DO" />
+
+    {% if page.pk and page.get_full_url %}
+      <link rel="canonical" href="{{ page.get_full_url }}" />
+    {% else %}
+      <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
+    {% endif %}
     <meta property="og:site_name" content="{{ settings.home.ConfiguracionSitio.nombre_sitio|default:'Mi Sitio' }}" />
     
     <meta property="og:title" content="{% if page.seo_title %}{{ page.seo_title }}{% elif page.title %}{{ page.title }} — {{ settings.home.ConfiguracionSitio.nombre_sitio|default:'Mi Sitio' }}{% else %}{{ settings.home.ConfiguracionSitio.nombre_sitio|default:'Mi Sitio' }}{% endif %}" />
