@@ -10,6 +10,7 @@ from modelcluster.fields import ParentalKey, ParentalManyToManyField
 from taggit.models import TaggedItemBase
 from wagtail.admin.forms import WagtailAdminPageForm
 from wagtail.admin.panels import FieldPanel, InlinePanel, MultiFieldPanel
+from wagtail.contrib.routable_page.models import RoutablePageMixin, path
 from wagtail.fields import RichTextField
 from wagtail.models import Orderable, Page
 from wagtail.snippets.models import register_snippet
@@ -130,7 +131,7 @@ class BlogPostFuente(Orderable):
         return self.nombre.strip()[0].upper() if self.nombre.strip() else "?"
 
 
-class BlogIndexPage(Page):
+class BlogIndexPage(RoutablePageMixin, Page):
     intro = RichTextField(blank=True, help_text="Descripción o introducción del blog")
     image = models.ForeignKey(
         "wagtailimages.Image",
@@ -176,6 +177,12 @@ class BlogIndexPage(Page):
         context["selected_tag"] = tag
         context["selected_categoria"] = categoria
         return context
+
+    @path("feed/")
+    def feed(self, request):
+        from blog.feeds import BlogIndexFeed
+
+        return BlogIndexFeed()(request, page=self)
 
 
 class BlogPostPageForm(WagtailAdminPageForm):
