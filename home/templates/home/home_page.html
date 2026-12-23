@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% load wagtailcore_tags %}
 
+{% block extra_seo %}
+  <script type="application/ld+json">{{ json_ld|safe }}</script>
+{% endblock %}
+
 {% block content %}
     {% include_block page.cuerpo %}
 {% endblock %}

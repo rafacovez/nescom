@@ -47,9 +47,9 @@
     {% if post.tags.all %}
       <div class="flex flex-wrap gap-1.5 mt-auto pt-2">
         {% for tag in post.tags.all|slice:":3" %}
-          <span class="badge badge-sm badge-ghost text-base-content/60 text-xs">
+          <a href="{% url 'tag_archive' tag.slug %}" class="badge badge-sm badge-ghost text-base-content/60 text-xs hover:badge-primary">
             #{{ tag.name }}
-          </span>
+          </a>
         {% endfor %}
       </div>
     {% endif %}
