@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     "newsletter",
     "blog",
     "wagtail.contrib.sitemaps",
+    "wagtail.contrib.routable_page",
     "wagtail.contrib.settings",
     "wagtail.contrib.forms",
     "wagtail.contrib.redirects",
