@@ -4,7 +4,7 @@ import requests
 from django.test import TestCase
 from wagtail.models import Page, Site
 
-from home.blocks import ExternalWebsitePreviewBlock
+from home.blocks import ExternalWebsitePreviewBlock, GalleryBlock
 from home.models import HomePage
 
 RSS_SAMPLE = b"""<?xml version="1.0"?>
@@ -172,6 +172,55 @@ class ExternalPreviewBlockTests(TestCase):
 
         self.assertIn("Feed caído", html)
         self.assertNotIn("<ul", html)
+
+
+class GalleryBlockTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from wagtail.images import get_image_model
+        from wagtail.images.tests.utils import get_test_image_file
+
+        root = Page.get_first_root_node()
+        cls.home = HomePage(title="Inicio galería")
+        root.add_child(instance=cls.home)
+        site = Site.objects.get(is_default_site=True)
+        site.root_page = cls.home
+        site.save()
+
+        image_model = get_image_model()
+        cls.images = [
+            image_model.objects.create(
+                title=f"Foto {n}", file=get_test_image_file(filename=f"foto{n}.png")
+            )
+            for n in range(2)
+        ]
+
+    def _render(self, imagenes):
+        block = GalleryBlock()
+        return block.render(
+            {"titular": "Nuestra galería", "subtitular": "", "imagenes": imagenes}
+        )
+
+    def test_gallery_renders_one_thumbnail_per_image_with_lazy_loading(self):
+        html = self._render(self.images)
+
+        self.assertIn("Nuestra galería", html)
+        self.assertEqual(html.count("data-gallery-open="), 2)
+        self.assertEqual(html.count('loading="lazy"'), 2)
+        self.assertIn('alt="Foto 0"', html)
+
+    def test_gallery_includes_lightbox_dialog_and_script(self):
+        html = self._render(self.images[:1])
+
+        self.assertIn("<dialog", html)
+        self.assertIn("data-gallery-prev", html)
+        self.assertIn("data-gallery-next", html)
+        self.assertIn("ArrowRight", html)
+
+    def test_empty_gallery_renders_no_thumbnails(self):
+        html = self._render([])
+
+        self.assertNotIn("data-gallery-open=", html)
 
 
 class HomeSeoTests(TestCase):

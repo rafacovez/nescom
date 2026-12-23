@@ -281,6 +281,26 @@ class ExternalWebsitePreviewBlock(blocks.StructBlock):
         label = "Sección: Enlace a sitio externo"
 
 
+class GalleryBlock(blocks.StructBlock):
+    titular = blocks.CharBlock(
+        required=True,
+        max_length=100,
+        default="Galería",
+        label="Título de la sección",
+    )
+    subtitular = blocks.TextBlock(required=False, rows=2, label="Subtítulo (opcional)")
+    imagenes = blocks.ListBlock(
+        ImageChooserBlock(),
+        label="Imágenes",
+        help_text="Agrega tantas imágenes como necesites.",
+    )
+
+    class Meta:
+        template = "blocks/gallery_block.html"
+        icon = "image"
+        label = "Sección: Galería de imágenes"
+
+
 class BlogFeedBlock(blocks.StructBlock):
     pagina_blog = blocks.PageChooserBlock(
         required=True,
